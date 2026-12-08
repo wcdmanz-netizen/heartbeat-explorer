@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Heartbeat Explorer</title>
-<meta name="claude:search" content="An interactive heart explorer that plays back a single-lead ECG recording, such as an Apple Watch export, while an illustrated heart lights up its electrical conduction system and squeezes in time with each beat. Visitors load their own ECG CSV files or watch a synthetic demo, and see a scrolling monitor trace, heart-rate statistics, an overlay of every beat, and a Poincaré plot of beat-to-beat timing. Dark cardiac-monitor look in reds and electric yellow.">
+<meta name="description" content="An interactive heart explorer that plays back a single-lead ECG recording, such as an Apple Watch export, while an illustrated heart lights up its electrical conduction system and squeezes in time with each beat. Visitors load their own ECG CSV files or watch a synthetic demo, and see a scrolling monitor trace, heart-rate statistics, an overlay of every beat, and a Poincaré plot of beat-to-beat timing. Dark cardiac-monitor look in reds and electric yellow.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="theme-color" content="#13070b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -28,6 +28,7 @@ p{max-width:68ch}.mute{color:var(--mute)}.small{font-size:13px}
 .fig{position:relative;min-height:340px}.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
 button,select,.file{font:600 16px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px}
 button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -54,7 +55,7 @@ button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid v
   <h1>Watch a heartbeat’s electricity, from your own watch</h1>
   <p class="mute">Load an ECG recording from an Apple Watch and the heart below fires in step with it: the spark starts at the SA node, crosses the atria, pauses at the AV node, then races down to squeeze the ventricles.</p>
   <div class="ctrl">
-    <label class="file">Load ECG files<input id="file" type="file" accept=".csv,text/csv,text/plain" multiple></label>
+    <label class="file">Add my ECGs<input id="file" type="file" accept=".zip,application/zip,.csv,text/csv,text/plain" multiple></label>
     <button id="demo" type="button">Play demo</button>
     <button id="play" type="button">Pause</button>
     <select id="speed" aria-label="Playback speed"><option value="1">1× speed</option><option value="0.5">½× slow</option><option value="0.25">¼× very slow</option></select>
@@ -62,7 +63,35 @@ button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid v
     <select id="pick" aria-label="Choose recording" hidden></select>
     <button id="forget" type="button" hidden>Forget saved recordings</button>
   </div>
-  <p id="status" class="small mute">Showing a synthetic demo trace (not a real person’s heart). Your files are read in this browser only and never uploaded.</p>
+  <p id="status" class="small mute">Showing a synthetic demo trace, not a real person’s heart. Follow the steps below to see your own.</p>
+
+  <style>
+  #guide{margin-top:18px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:6px 20px 18px}
+  #guide>summary{cursor:pointer;font:700 20px/1.3 "Avenir Next",Sora,system-ui,sans-serif;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:12px;min-height:44px}
+  #guide>summary::after{content:"Show";font:600 14px Inter,system-ui,sans-serif;color:var(--hot)}#guide[open]>summary::after{content:"Hide"}
+  #guide>summary:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+  .steps{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;max-width:none}
+  .steps li{background:#13070b;border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0}
+  .steps .n{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:#1a0509;font-weight:700;margin-bottom:8px}
+  .steps h3{margin:0 0 6px;font-size:18px}.steps p{margin:0;font-size:15px;color:var(--mute)}.steps b{color:var(--ink)}
+  .steps .file{margin-top:12px}
+  .help{margin-top:14px}.help details{border-top:1px solid var(--line);padding:4px 0}.help summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.help p{margin:0 0 12px;color:var(--mute);font-size:15px}
+  </style>
+  <details id="guide" open>
+    <summary>Get your ECGs in: four steps, about five minutes</summary>
+    <ol class="steps">
+      <li><span class="n">1</span><h3>Export from Health</h3><p>On your iPhone, open the <b>Health</b> app and tap your <b>profile picture</b> at the top right. Scroll to the bottom, tap <b>Export All Health Data</b>, then <b>Export</b>. Keep Health open while it gets ready; it can take a few minutes.</p></li>
+      <li><span class="n">2</span><h3>Save it to Files</h3><p>When the share menu pops up, tap <b>Save to Files</b>, choose <b>On My iPhone</b>, then <b>Save</b>. The file is called <b>export.zip</b>. No need to open or unzip it.</p></li>
+      <li><span class="n">3</span><h3>Add it here</h3><p>Tap the button and pick <b>export.zip</b>. Only your ECG recordings are read; everything else in the file is skipped.</p><label class="file">Add my ECGs<input id="file2" type="file" accept=".zip,application/zip,.csv,text/csv,text/plain" multiple></label></li>
+      <li><span class="n">4</span><h3>Keep it handy</h3><p>In Safari tap <b>Share</b> then <b>Add to Home Screen</b>. After your next ECG, repeat steps 1 to 3: recordings already here are skipped, new ones are added.</p></li>
+    </ol>
+    <div class="help">
+      <details><summary>It says no ECG recordings were found</summary><p>The export only holds ECGs taken with the <b>ECG app</b> on the watch. To check you have some, open Health, tap <b>Browse</b>, then <b>Heart</b>, then <b>Electrocardiograms (ECG)</b>. If you just took one, wait a minute for it to reach your iPhone, then export again.</p></details>
+      <details><summary>The export is stuck or failed</summary><p>Big exports are normal and can take several minutes. If it freezes, close the Health app completely and try again; it often works second time.</p></details>
+      <details><summary>The page can’t open the zip</summary><p>Older iPhones may not be able to read it directly. In the Files app, tap <b>export.zip</b> once to unzip it, open <b>apple_health_export</b>, then <b>electrocardiograms</b>. Back here, tap Add my ECGs, tap <b>Select</b>, and choose the ecg files you want.</p></details>
+      <details><summary>I’d rather use a computer</summary><p>AirDrop or email <b>export.zip</b> to the computer, open this page there, and drag the file onto it.</p></details>
+    </div>
+  </details>
 
   <div class="stage">
     <div class="heart">
@@ -116,7 +145,7 @@ button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid v
 
 <style>
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.stats div{background:var(--panel);padding:18px 20px}.stats b{display:block;font:700 30px/1.1 Sora,sans-serif;white-space:nowrap}.stats span{font-size:13px;color:var(--mute)}
+.stats div{background:var(--panel);padding:18px 20px}.stats b{display:block;font:700 30px/1.1 Sora,sans-serif;white-space:nowrap}.stats div:last-child b{font-size:20px;white-space:normal;overflow-wrap:anywhere}.stats span{font-size:13px;color:var(--mute)}
 </style>
 <section class="band" style="padding-top:12px"><div class="wrap">
   <h2 id="sumH">This recording at a glance</h2>
@@ -139,13 +168,9 @@ button:focus-visible,select:focus-visible,.file:focus-within{outline:3px solid v
 ol{padding-left:1.3em;max-width:68ch}li{margin:6px 0}
 </style>
 <section class="band"><div class="wrap">
-  <h2>Getting your ECG files off the watch</h2>
-  <ol>
-    <li>On the iPhone, open <b>Health</b>, tap your profile picture, then <b>Export All Health Data</b>. It takes a minute or two.</li>
-    <li>Save the export to Files, then tap <b>export.zip</b> to unzip it.</li>
-    <li>Inside <b>apple_health_export → electrocardiograms</b> there is one <b>ecg_…csv</b> file per recording. Load one or several here with “Load ECG files”.</li>
-  </ol>
-  <p class="mute small">Those files also hold your name and date of birth. This page reads only the voltages, date, sample rate and the watch’s own classification. Recordings you load are kept on this device only, so next time just add the new ones; “Forget saved recordings” wipes them. The page has no server, no analytics and a security policy that blocks it from sending data anywhere, so nobody, including whoever built it, can see your recordings. On iPhone, Share → Add to Home Screen turns it into an app that works offline. It is a visual toy, not a medical device: the heart drawing is illustrative and timed from one lead, and nothing here is a diagnosis.</p>
+  <h2>Your recordings stay yours</h2>
+  <p class="mute">Everything happens on this phone. Recordings are kept on this device only and are never uploaded: the page has no server, no analytics, and a security rule that blocks it from sending data anywhere, so nobody else, including whoever built it, can see them. Your export also contains your name and date of birth; the page doesn’t keep those. “Forget saved recordings” at the top wipes everything.</p>
+  <p class="mute small">This is a visual toy, not a medical device. The heart drawing is illustrative and timed from a single lead, and nothing here is a diagnosis.</p>
 </div></section>
 
 <script>
@@ -154,6 +179,7 @@ const $=s=>document.querySelector(s);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let rec=null,recs=[],t=0,playing=!reduce,speed=1,lastTs=0,sound=false,actx=null;
 const med=a=>{const s=[...a].sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
+const nice=d=>{const m=/^(\d{4}-\d\d-\d\d) (\d\d:\d\d)(?::\d\d)? ?([+-]\d\d)(\d\d)$/.exec(d||'');if(!m)return d;const t=new Date(`${m[1]}T${m[2]}:00${m[3]}:${m[4]}`);return isNaN(t)?d:t.toLocaleString(undefined,{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function parse(text,name){
@@ -198,7 +224,7 @@ function load(r){
   const st=[[r.hr?Math.round(r.hr)+' bpm':'–','Typical heart rate'],[r.hrMin?Math.round(r.hrMin)+'–'+Math.round(r.hrMax):'–','Slowest to fastest beat (bpm)'],[r.R.length,'Beats found in '+Math.round(r.dur)+' s'],[Math.round(r.rmssd)+' ms','Beat-to-beat variation (RMSSD)'],[esc(r.cls),'Watch’s own classification']];
   $('#stats').innerHTML=st.map(([v,l])=>`<div><b>${typeof v==='number'?v:esc(v).replace(/&amp;/g,'&')}</b><span>${l}</span></div>`).join('');
   $('#stats').lastElementChild.firstElementChild.textContent=r.cls;
-  $('#sumH').textContent=r.date==='Synthetic demo'?'The demo trace at a glance':'Recording from '+r.date;
+  $('#sumH').textContent=r.date==='Synthetic demo'?'The demo trace at a glance':'Recording from '+nice(r.date);
   $('#reg').textContent=r.R.length<3?'Too few beats were found to describe the rhythm. Try another recording.':
     r.cv<0.08?'Beats arrive at an even spacing in this recording, so the Poincaré dots sit in a tight cluster.':
     'The gap between beats changes a lot from one beat to the next here, so the Poincaré dots spread out. That pattern is something a doctor looks at; only they can say what it means.';
@@ -264,17 +290,47 @@ const DB=()=>new Promise((ok,no)=>{const q=indexedDB.open('heartbeat',1);q.onupg
 async function store(op,v){try{const db=await DB();return await new Promise((ok,no)=>{const tx=db.transaction('recs',op==='all'?'readonly':'readwrite'),os=tx.objectStore('recs');const q=op==='all'?os.getAll():op==='clear'?os.clear():os.put(v);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch(e){return op==='all'?[]:null}}
 function show(list,msg){
   recs=[...new Map([...recs,...list].map(r=>[r.id,r])).values()].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const p=$('#pick');p.innerHTML=recs.map((r,i)=>`<option value="${i}">${esc(r.date)} · ${esc(r.cls)}</option>`).join('');p.hidden=recs.length<2;$('#forget').hidden=!recs.length;
-  $('#status').textContent=msg;load(list[0]||recs[0]);p.value=String(recs.indexOf(list[0]||recs[0]));playing=!reduce;$('#play').textContent=playing?'Pause':'Play';
+  const p=$('#pick');p.innerHTML=recs.map((r,i)=>`<option value="${i}">${esc(nice(r.date))} · ${esc(r.cls)}</option>`).join('');p.hidden=recs.length<2;$('#forget').hidden=!recs.length;
+  $('#guide').open=false;$('#guide').firstElementChild.firstChild.nodeValue='How to add new recordings';
+  $('#status').textContent=msg;load(recs[0]);p.value='0';playing=!reduce;$('#play').textContent=playing?'Pause':'Play';
 }
-$('#forget').onclick=async()=>{await store('clear');recs=[];$('#pick').hidden=true;$('#forget').hidden=true;load(demo());$('#status').textContent='Saved recordings wiped from this device. Showing the synthetic demo.'};
+$('#forget').onclick=async()=>{await store('clear');$('#guide').open=true;$('#guide').firstElementChild.firstChild.nodeValue='Get your ECGs in: four steps, about five minutes';recs=[];$('#pick').hidden=true;$('#forget').hidden=true;load(demo());$('#status').textContent='Saved recordings wiped from this device. Showing the synthetic demo.'};
+const u16=(v,o)=>v.getUint16(o,true),u32=(v,o)=>v.getUint32(o,true),u64=(v,o)=>u32(v,o)+u32(v,o+4)*4294967296;
+const view=async(f,a,b)=>new DataView(await f.slice(a,b).arrayBuffer());
+async function zipECGs(f,say){
+  const tail=Math.min(f.size,66000),tv=await view(f,f.size-tail,f.size);let e=-1;
+  for(let i=tail-22;i>=0;i--)if(u32(tv,i)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('zip');
+  let n=u16(tv,e+10),cs=u32(tv,e+12),co=u32(tv,e+16);
+  if((co===0xFFFFFFFF||n===0xFFFF)&&e>=20&&u32(tv,e-20)===0x07064b50){const z=await view(f,u64(tv,e-12),u64(tv,e-12)+56);n=u64(z,32);cs=u64(z,40);co=u64(z,48)}
+  const cd=await view(f,co,co+cs),dec=new TextDecoder(),hits=[];
+  for(let p=0;p+46<=cd.byteLength&&u32(cd,p)===0x02014b50;){
+    const m=u16(cd,p+10),nl=u16(cd,p+28),xl=u16(cd,p+30),cl=u16(cd,p+32);let c=u32(cd,p+20),uc=u32(cd,p+24),lo=u32(cd,p+42);
+    const name=dec.decode(new Uint8Array(cd.buffer,cd.byteOffset+p+46,nl));
+    for(let x=p+46+nl;x<p+46+nl+xl;){const id=u16(cd,x),sz=u16(cd,x+2);if(id===1){let q=x+4;if(uc===0xFFFFFFFF){uc=u64(cd,q);q+=8}if(c===0xFFFFFFFF){c=u64(cd,q);q+=8}if(lo===0xFFFFFFFF)lo=u64(cd,q)}x+=4+sz}
+    if(/electrocardiograms\/[^/]+\.csv$/i.test(name))hits.push({name:name.split('/').pop(),m,c,lo});
+    p+=46+nl+xl+cl;
+  }
+  const out=[];let k=0;
+  for(const h of hits){say(`Found ${hits.length} ECG recording${hits.length>1?'s':''}. Reading ${++k} of ${hits.length}…`);
+    const lh=await view(f,h.lo,h.lo+30),st=h.lo+30+u16(lh,26)+u16(lh,28),blob=f.slice(st,st+h.c);
+    const text=h.m===0?await blob.text():await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    out.push({text,name:h.name})}
+  return out;
+}
 async function takeFiles(files){
-  const out=[];for(const f of files){try{const r=parse(await f.text(),f.name);if(r.raw.length>r.fs*3){r.id=r.date+'|'+r.raw.length;analyse(r);if(r.R.length>=2)out.push(r)}}catch(e){}}
-  if(!out.length){$('#status').textContent='No ECG trace found in that file. Use an ecg_…csv file from the electrocardiograms folder.';return}
+  const out=[],say=m=>$('#status').textContent=m;let zipFail=false,inputs=[];
+  for(const f of files){
+    if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){say('Opening your Health export… big ones take a moment.');try{inputs.push(...await zipECGs(f,say))}catch(e){zipFail=true}}
+    else inputs.push({text:await f.text(),name:f.name});
+  }
+  for(const {text,name} of inputs){try{const r=parse(text,name);if(r.raw.length>r.fs*3){r.id=r.date+'|'+r.raw.length;analyse(r);if(r.R.length>=2)out.push(r)}}catch(e){}}
+  if(!out.length){say(zipFail?'This browser couldn’t open the zip. See “The page can’t open the zip” in the steps above for a quick fix.':'No ECG recordings were found. See “It says no ECG recordings were found” in the steps above.');$('#guide').open=true;return}
   for(const r of out)await store('put',{id:r.id,name:r.name,date:r.date,cls:r.cls,fs:r.fs,raw:r.raw});
-  show(out,`Loaded ${out.length} recording${out.length>1?'s':''} and kept ${out.length>1?'them':'it'} on this device only. Nothing was uploaded.`);
+  const fresh=out.filter(r=>!recs.some(x=>x.id===r.id)).length;
+  show(out,`Added ${fresh} new recording${fresh===1?'':'s'} from your file. Kept on this device only; nothing was uploaded.`);
 }
-$('#file').onchange=e=>takeFiles([...e.target.files]);
+$('#file').onchange=$('#file2').onchange=e=>{takeFiles([...e.target.files]);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();takeFiles([...e.dataTransfer.files])});
 const ro=new ResizeObserver(drawStatic);ro.observe($('#fp'));ro.observe($('#pc'));
